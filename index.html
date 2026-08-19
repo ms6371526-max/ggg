@@ -3,38 +3,504 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>موقعي التجريبي</title>
+    <title>Ultimate Tic Tac Toe Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.8);
+            --accent-x: #ff4757;
+            --accent-o: #2ed573;
+            --neon-glow-x: rgba(255, 71, 87, 0.5);
+            --neon-glow-o: rgba(46, 213, 115, 0.5);
+            --text-color: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            min-height: 100vh;
+            font-family: 'Tajawal', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1e293b, #0f172a);
+            color: var(--text-color);
             display: flex;
             justify-content: center;
             align-items: center;
+            min-height: 100vh;
+            padding: 20px;
         }
-        
-        .container {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 40px;
-            border-radius: 20px;
-            backdrop-filter: blur(10px);
-            text-align: center;
-            max-width: 600px;
-            margin: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+
+        .game-container {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 25px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
-        
+
         h1 {
-            font-size: 3em;
-            margin-bottom: 20px;
-            color: white;
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(to right, var(--accent-x), var(--accent-o));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+            text-align: center;
         }
-        
-        p {
-            font-size: 1.2em;
+
+        /* قوائم خيارات اللعبة */
+        .settings-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 4px;
+        }
+
+        .opt-btn {
+            flex: 1;
+            padding: 8px 5px;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .opt-btn.active {
+            background: #334155;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        /* لوحة النتيجة */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 15px;
+            background: rgba(15, 23, 42, 0.4);
+            padding: 10px 20px;
+            border-radius: 16px;
+        }
+
+        .score-box { text-align: center; }
+        .score-box .label { font-size: 0.8rem; color: #94a3b8; }
+        .score-box .val { font-size: 1.3rem; font-weight: 700; }
+        .score-box.x .val { color: var(--accent-x); }
+        .score-box.o .val { color: var(--accent-o); }
+
+        /* حالة اللعبة */
+        .status {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* شبكة اللعب الديناميكية */
+        .board {
+            display: grid;
+            gap: 8px;
+            width: 100%;
+            aspect-ratio: 1;
+            background: rgba(15, 23, 42, 0.3);
+            padding: 10px;
+            border-radius: 16px;
+        }
+
+        .cell {
+            background: rgba(51, 65, 85, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .cell:hover {
+            background: rgba(51, 65, 85, 0.85);
+            transform: scale(0.97);
+        }
+
+        .cell.x {
+            color: var(--accent-x);
+            text-shadow: 0 0 12px var(--neon-glow-x);
+            animation: popIn 0.25s ease;
+        }
+
+        .cell.o {
+            color: var(--accent-o);
+            text-shadow: 0 0 12px var(--neon-glow-o);
+            animation: popIn 0.25s ease;
+        }
+
+        .cell.winner {
+            background: rgba(255, 255, 255, 0.2);
+            animation: pulse 0.8s infinite alternate;
+        }
+
+        /* زر إعادة اللعب */
+        .btn-reset {
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.03); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>XO PRO MULTI-GRID</h1>
+
+        <div class="settings-grid">
+            <!-- نمط اللعب -->
+            <div class="control-group" id="modeGroup">
+                <button class="opt-btn active" data-value="pvp">لاعب ضد لاعب</button>
+                <button class="opt-btn" data-value="ai">ضد الذكاء الاصطناعي</button>
+            </div>
+
+            <!-- حجم الشبكة (المضاعفات المطلوبة) -->
+            <div class="control-group" id="sizeGroup">
+                <button class="opt-btn active" data-size="4">4x4</button>
+                <button class="opt-btn" data-size="5">5x5</button>
+                <button class="opt-btn" data-size="6">6x6</button>
+            </div>
+
+            <!-- مستويات الصعوبة للذكاء الاصطناعي -->
+            <div class="control-group" id="diffGroup" style="display: none;">
+                <button class="opt-btn active" data-diff="easy">بسيط</button>
+                <button class="opt-btn" data-diff="medium">متوسط</button>
+                <button class="opt-btn" data-diff="hard">صعب</button>
+            </div>
+        </div>
+
+        <!-- لوحة النتيجة -->
+        <div class="scoreboard">
+            <div class="score-box x">
+                <div class="label">اللاعب X</div>
+                <div class="val" id="scoreX">0</div>
+            </div>
+            <div class="score-box">
+                <div class="label">تعادل</div>
+                <div class="val" id="scoreTies">0</div>
+            </div>
+            <div class="score-box o">
+                <div class="label" id="labelO">اللاعب O</div>
+                <div class="val" id="scoreO">0</div>
+            </div>
+        </div>
+
+        <!-- حالة اللعبة -->
+        <div class="status" id="status">دور اللاعب: <span style="color:var(--accent-x); margin-right:5px;">X</span></div>
+
+        <!-- شبكة اللعب -->
+        <div class="board" id="board"></div>
+
+        <button class="btn-reset" id="restartBtn">جولة جديدة</button>
+    </div>
+
+    <script>
+        const boardEl = document.getElementById('board');
+        const statusText = document.getElementById('status');
+        const restartBtn = document.getElementById('restartBtn');
+        const diffGroup = document.getElementById('diffGroup');
+        const scoreXEl = document.getElementById('scoreX');
+        const scoreOEl = document.getElementById('scoreO');
+        const scoreTiesEl = document.getElementById('scoreTies');
+        const labelO = document.getElementById('labelO');
+
+        let boardSize = 4;
+        let winSequenceLength = 4; // مطلوب 4 أسطر متتالية للفوز في شبكات المضاعفات
+        let boardState = [];
+        let currentPlayer = "X";
+        let isGameActive = true;
+        let isAiMode = false;
+        let aiDifficulty = "easy";
+        let scores = { X: 0, O: 0, ties: 0 };
+        let winningConditions = [];
+
+        // إعداد أزرار التبديل
+        setupOptionGroup('modeGroup', (val) => {
+            isAiMode = (val === 'ai');
+            diffGroup.style.display = isAiMode ? 'flex' : 'none';
+            labelO.textContent = isAiMode ? "الذكاء الاصطناعي" : "اللاعب O";
+            resetScores();
+            initGame();
+        });
+
+        setupOptionGroup('sizeGroup', (val) => {
+            boardSize = parseInt(val);
+            resetScores();
+            initGame();
+        });
+
+        setupOptionGroup('diffGroup', (val) => {
+            aiDifficulty = val;
+            resetScores();
+            initGame();
+        });
+
+        function setupOptionGroup(groupId, callback) {
+            const container = document.getElementById(groupId);
+            container.querySelectorAll('.opt-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    container.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    callback(e.target.dataset.value || e.target.dataset.size || e.target.dataset.diff);
+                });
+            });
+        }
+
+        // إعداد شبكة اللعب وحساب خطوط الفوز
+        function initGame() {
+            boardState = Array(boardSize * boardSize).fill("");
+            currentPlayer = "X";
+            isGameActive = true;
+            statusText.innerHTML = `دور اللاعب: <span style="color:var(--accent-x); margin-right:5px;">X</span>`;
+            
+            generateWinningConditions();
+            renderBoard();
+        }
+
+        function generateWinningConditions() {
+            winningConditions = [];
+            const n = boardSize;
+            const k = winSequenceLength;
+
+            // الصفوف والأعمدة
+            for (let r = 0; r < n; r++) {
+                for (let c = 0; c <= n - k; c++) {
+                    let rowWin = [], colWin = [];
+                    for (let i = 0; i < k; i++) {
+                        rowWin.push(r * n + (c + i));
+                        colWin.push((c + i) * n + r);
+                    }
+                    winningConditions.push(rowWin, colWin);
+                }
+            }
+
+            // الأقطار
+            for (let r = 0; r <= n - k; r++) {
+                for (let c = 0; c <= n - k; c++) {
+                    let diag1 = [], diag2 = [];
+                    for (let i = 0; i < k; i++) {
+                        diag1.push((r + i) * n + (c + i));
+                        diag2.push((r + i) * n + (c + k - 1 - i));
+                    }
+                    winningConditions.push(diag1, diag2);
+                }
+            }
+        }
+
+        function renderBoard() {
+            boardEl.innerHTML = "";
+            boardEl.style.gridTemplateColumns = `repeat(${boardSize}, 1fr)`;
+            
+            let fontSize = boardSize === 4 ? "2rem" : boardSize === 5 ? "1.6rem" : "1.2rem";
+
+            for (let i = 0; i < boardSize * boardSize; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.index = i;
+                cell.style.fontSize = fontSize;
+                cell.addEventListener('click', handleCellClick);
+                boardEl.appendChild(cell);
+            }
+        }
+
+        function handleCellClick(e) {
+            const index = e.target.dataset.index;
+            if (boardState[index] !== "" || !isGameActive) return;
+
+            makeMove(index, currentPlayer);
+
+            if (isGameActive && isAiMode && currentPlayer === "O") {
+                setTimeout(makeAiMove, 300);
+            }
+        }
+
+        function makeMove(index, player) {
+            boardState[index] = player;
+            const cell = boardEl.children[index];
+            cell.textContent = player;
+            cell.classList.add(player.toLowerCase());
+
+            checkResult();
+        }
+
+        function changePlayer() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            const color = currentPlayer === "X" ? "var(--accent-x)" : "var(--accent-o)";
+            statusText.innerHTML = `دور اللاعب: <span style="color:${color}; margin-right:5px;">${currentPlayer}</span>`;
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winningCombo = [];
+
+            for (let condition of winningConditions) {
+                let firstVal = boardState[condition[0]];
+                if (!firstVal) continue;
+
+                let isWin = condition.every(idx => boardState[idx] === firstVal);
+                if (isWin) {
+                    roundWon = true;
+                    winningCombo = condition;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                const color = currentPlayer === "X" ? "var(--accent-x)" : "var(--accent-o)";
+                statusText.innerHTML = `🎉 الفائز هو: <span style="color:${color}; margin-right:5px;">${currentPlayer}</span>!`;
+                winningCombo.forEach(idx => boardEl.children[idx].classList.add('winner'));
+                scores[currentPlayer]++;
+                updateScoreboard();
+                isGameActive = false;
+                return;
+            }
+
+            if (!boardState.includes("")) {
+                statusText.textContent = "تعادل حماسي! 🤝";
+                scores.ties++;
+                updateScoreboard();
+                isGameActive = false;
+                return;
+            }
+
+            changePlayer();
+        }
+
+        /* خوارزميات الذكاء الاصطناعي بحسب المستويات (بسيط / متوسط / صعب) */
+        function makeAiMove() {
+            let emptyIndices = boardState.map((val, idx) => val === "" ? idx : null).filter(val => val !== null);
+            if (emptyIndices.length === 0) return;
+
+            let move;
+            if (aiDifficulty === "easy") {
+                // بسيط: حركات عشوائية
+                move = getRandomMove(emptyIndices);
+            } else if (aiDifficulty === "medium") {
+                // متوسط: 50% تكتيك وتفكير و 50% حركات عشوائية
+                move = Math.random() < 0.5 ? getBestMove(emptyIndices) : getRandomMove(emptyIndices);
+            } else {
+                // صعب: أقصى تكتيك ومنع المنافس مباشرة
+                move = getBestMove(emptyIndices);
+            }
+
+            makeMove(move, "O");
+        }
+
+        function getRandomMove(emptyIndices) {
+            return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+        }
+
+        function getBestMove(emptyIndices) {
+            // 1. الفوز المباشر إذا توفرت الفرصة
+            for (let condition of winningConditions) {
+                let countO = 0, emptyIdx = -1;
+                condition.forEach(idx => {
+                    if (boardState[idx] === "O") countO++;
+                    else if (boardState[idx] === "") emptyIdx = idx;
+                });
+                if (countO === winSequenceLength - 1 && emptyIdx !== -1) return emptyIdx;
+            }
+
+            // 2. إغلاق الطريق أمام اللاعب X لمنعه من الفوز
+            for (let condition of winningConditions) {
+                let countX = 0, emptyIdx = -1;
+                condition.forEach(idx => {
+                    if (boardState[idx] === "X") countX++;
+                    else if (boardState[idx] === "") emptyIdx = idx;
+                });
+                if (countX === winSequenceLength - 1 && emptyIdx !== -1) return emptyIdx;
+            }
+
+            // 3. بناء هجوم (البحث عن خط يحتوي أكبر عدد من O)
+            for (let condition of winningConditions) {
+                let countO = 0, emptyIdxs = [];
+                condition.forEach(idx => {
+                    if (boardState[idx] === "O") countO++;
+                    else if (boardState[idx] === "") emptyIdxs.push(idx);
+                });
+                if (countO === winSequenceLength - 2 && emptyIdxs.length > 0) {
+                    return getRandomMove(emptyIdxs);
+                }
+            }
+
+            // 4. اختيار تحرك عشوائي متاح من الخانات الشاغرة
+            return getRandomMove(emptyIndices);
+        }
+
+        function updateScoreboard() {
+            scoreXEl.textContent = scores.X;
+            scoreOEl.textContent = scores.O;
+            scoreTiesEl.textContent = scores.ties;
+        }
+
+        function resetScores() {
+            scores = { X: 0, O: 0, ties: 0 };
+            updateScoreboard();
+        }
+
+        restartBtn.addEventListener('click', initGame);
+
+        // البدء التلقائي عند التحميل
+        initGame();
+    </script>
+</body>
+</html>            font-size: 1.2em;
             line-height: 1.6;
             color: white;
         }
